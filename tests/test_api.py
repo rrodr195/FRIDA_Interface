@@ -45,6 +45,12 @@ class ServoAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
+    def test_claw_command(self):
+        response = self.client.post("/api/servo/claw", json={"angle": 45})
+        self.assertEqual(response.status_code, 200)
+
+
+
 if __name__ == "__main__":
     unittest.main()
 

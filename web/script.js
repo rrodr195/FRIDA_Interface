@@ -8,7 +8,7 @@ function sendServoCommand(servoName, angle) {
 		body: JSON.stringify({ angle: Number(angle)})
 
 	})
-	.then(response => respone.json())
+	.then(response => response.json())
 	.then(data => console.log(data))
 	.catch(error => console.error("Error:", error));
 }
@@ -43,21 +43,34 @@ RarmSlider.addEventListener("input", function() {
 	sendServoCommand("right_arm", RarmSlider.value);
 });
 
-                        
+
+const clawSlider = document.getElementById("clawSlider");
+const clawAngle = document.getElementById("clawAngle");
+
+clawSlider.addEventListener("input", function() {
+	clawAngle.textContent = clawSlider.value;
+	sendServoCommand("claw", clawSlider.value);
+
+});
+
+
 const restButton = document.getElementById("restButton");
 
 restButton.addEventListener("click", function(){
 	headSlider.value = 150;
 	LarmSlider.value = 0;
 	RarmSlider.value = 60;
+	clawSlider.value = 0;
 
 
 	headAngle.textContent = 150;     
 	LarmAngle.textContent = 0;
-	RarmAngle.textContent = 60;        
+	RarmAngle.textContent = 60;
+	clawAngle.textContent = 0;
 
 	sendServoCommand("head", 150);
 	sendServoCommand("left_arm", 0);
 	sendServoCommand("right_arm", 60);
+	sendServoCommand("claw", 0);
 });
      
