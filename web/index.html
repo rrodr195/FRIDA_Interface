@@ -2,7 +2,7 @@
 <html> 
 	<head>
 		<title>FRIDA Controls Interface</title>
-		<link rel="stylesheet"href="style.css">
+		<link rel="stylesheet" href="style.css">
 	</head>
 
 
@@ -10,9 +10,20 @@
 		<h1>FRIDA Controls Interface</h1>
 		<p>Welcome! Let's control FRIDA!</p>
 
+		<div class="frida-header">
+
+		<div class="frida-picture">
+			<img src="frida.png" alt="FRIDA robot">
+		</div> 
+		<button id="restButton">Return to Rest</button>
+		</div> 
+
+		<div class="dashboard">
+
+
 		<div class="control-section">
 
-			<h2>Head Position (Degrees)</h2>
+			<h2>Head Position</h2>
 			<label for="headSlider">Head Angle:</label>
                 	<input type="range"
       	               	       id="headSlider"
@@ -23,34 +34,42 @@
 		</div>
 
 
-		<div class="control-section">
+		<div class="control-section arms-section">
 
-			<h2>Left Arm Position (Degrees)</h2>
-                	<label for="LarmSlider">Arm Angle:</label>
-                	<input type="range" 
-			       id="LarmSlider" 
-			       min="0" 
-			       max="90" 
-			       value="0">
+			<h2>Arm Positions</h2>
+
+			<div class="arms-container">
+
+				<div class="arm-control">
+					<h3>Left Arm</h3>
+                			<label for="LarmSlider">Arm Angle:</label>
+                			<input type="range"
+					       id="LarmSlider"
+					       min="0" 
+					       max="90"
+					       value="0">
                 	<p>Current angle: <span id="LarmAngle">0</span>&deg;</p>
 		</div>
 
 
-		<div class="control-section">
-
-			<h2>Right Arm Position (Degrees)</h2>
-			<label for="RarmSlider">Arm Angle:</label>
-			<input type="range"
-			       id="RarmSlider"
-			       min="60"
-			       max="120"
-			       value="60">
-			<p>Current angle: <span id="RarmAngle">60</span>&deg;</p>
+				<div class="arm-control">
+					<h3>Right Arm</h3>
+					<label for="RarmSlider">Arm Angle:</label>
+					<input type="range"
+					       id="RarmSlider"
+					       min="60"
+					       max="120"
+					       value="60">
+					       <p>Current angle: <span id="RarmAngle">60</span>&deg;</p>
+				</div>
+			</div>
 		</div>
 
+
+
 		<div class="control-section">
 
-			<h2>Claw Position (Degrees)</h2>
+			<h2>Claw Position</h2>
 			<label for="clawSlider">Claw Position:</label>
 			<input type="range"
 			       id="clawSlider"
@@ -59,9 +78,6 @@
 			       value="0">
 			<p>Current angle: <span id="clawAngle">0</span>&deg;</p>
 		</div>
-
-
-		<button id="restButton">Return to Rest</button>
 		      
 		<script src="script.js"></script>
 	</body> 

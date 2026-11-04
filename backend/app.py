@@ -29,7 +29,10 @@ def get_servos():
 
 @app.route("/api/servo/<servo_name>", methods=["POST"])
 def move_servo(servo_name):
-    data = request.get_json()
+    data = request.get_json(silent=True)
+
+    if data is None: 
+        return jsonify({"error": "Request must contain JSON data"}), 400 
     angle = data.get("angle")
 
     servo_channels = {

@@ -1,71 +1,203 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Roboto:wght@300;400;500&display=swap');
+
+* {
+    box-sizing: border-box;
+}
+
+
 body {
-    background-color: #11111b;
-    color: #cdd6f4;
-    font-family: Arial, sans-serif;
+    background-color: #0b0f19;
+    color: #e0e6f0;
+    font-family: 'Roboto', sans-serif;
     text-align: center;
     margin: 0;
-    padding: 30px;
+    padding: 40px 20px;
 }
 
 h1 {
     color: #cba6f7;
-    font-size: 32px;
-    letter-spacing: 3px; 
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    letter-spacing: 5px; 
     margin-bottom: 10px;
+    text-shadow: 0 0 15px rgba(203, 166, 247, 0.4);
+}
+
+body > p {
+	color: #a99bbf;
+    font-size: 16px;
+    letter-spacing: 1px;
+    margin-bottom: 15px;
 }
 
 h2 {
-    color: #f2f2f7;
-    font-size: 17px;
-    letter-spacing: 1px;
+    color: #d8b4f8;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
 }
 
 button {
-	background-color: #313244;
-	color: #cba6f7;
-	border: 1px solid #cba6f7;
-	padding: 12px 25px;
+	background: linear-gradient(135deg, #392c50, #2d2342);
+	color: #00e5ff;
+	border: 1px solid #00e5ff;
+	padding: 14px 35px;
 	border-radius: 8px;
-	font-size: 15px;
-	margin: 10px;
-	cursor: pointer;
-	transition: 0.2s;
+	font-family: 'Orbitron', sans-serif;
+	font-size: 14px;
+	letter-spacing: 1px;
+	margin: 30px 10px;
+	transition: 0.3s;
 }
 
 button:hover {
-	background-color: #cba6f7;
-	color: #11111b;
+	background-color: #00e5ff;
+	color: #0b0f19;
+	box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
 
 }
 
-#restButton {
-	margin-top: 20px;
-}
+#restButton{
+	padding: 6px 16px;
+	font-size: 11px;
+	border-radius: 15px;
+	margin: 15px auto;
+	display: block;
+ }
+
 
 .control-section {
-	background-color: #1e1e2e;
+	background: linear-gradient(145deg, #151d2e, #101522);
 	width: 420px;
-	max-width: 90%;
-	margin: 30px auto;
-	padding: 25px;
-	border: 1px solid #45475a;
-	border-radius: 12px;
-	box-sizing: border-box;
+	max-width: 100%;
+	margin: 25px auto;
+	padding: 30px;
+	border: 1px solid #49375f;
+	border-radius: 14px;
+	box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+	transition: border-color 0.15s, transform 0.15s;
 }
+
+.control-section:hover {
+	border-color: #00e5ff;
+	transform: translateY(-3px);
+}
+
 
 label {
 	display: block;
-	margin: 15px;
-	color: #bac2de;
+	margin: 8px;
+	color: #b4a0d8;
+	font-size: 12px;
 }
 
 input[type="range"]{
-	width: 85%;
-	accent-color: #cba6f7;
-	cursor: pointer;
+	width: 90%;
+	accent-color: #e0e6f0;
 }
 
 .control-section p {
-	color: #a6adc8;
-	font-size: 14px;
+	color: #dcd6f7;
+	font-family: 'Orbitron', sans-serif;
+	font-size: 12px;
+	margin: 8px 0;
+}
+
+
+@media (max-width: 600px) {
+    body {
+        padding-top: 15px;
+    }
+
+    h1 {
+        font-size: 26px;
+        letter-spacing: 3px;
+    }
+
+    .control-section {
+        padding: 20px;
+    }
+
+    .dashboard {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+        max-width: 650px;
+	margin: 0 auto;
+	gap: 12px;
+    }
+
+    .dashboard .control-section {
+	    padding: 12px;
+	    margin: 0;
+    }
+
+
+    .control-section h2 {
+	    font-size: 14px;
+	    margin-bottom: 12px;
+    }
+
+
+    .control-section p {
+	    font-size: 12px;
+	    margin-top: 12px;
+    }
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 1100px;
+    margin: 0 auto;
+    align-items: stretch;
+}
+
+
+.dashboard .control-section {
+    width: 100%;
+    margin: 0;
+}
+
+
+.arms-container {
+    display: flex;
+    justify-content: space-around;
+    gap: 20px;
+}
+
+
+.arm-control {
+    flex: 1;
+    min-width: 0;
+}
+
+.arm-control h3 {
+    color: #cba6f7;
+    font-size: 14px;
+} 
+
+.frida-picture img {
+    width: 200px;
+    height: auto;
+    max-width: 100%;
+    border-radius: 15px;
+    margin: 20px auto;
+    display: block;
+}
+
+
+.frida-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    margin: 10px auto 20px;
+}
+
+.frida-header #restButton {
+    margin: 0;
+    pading: 6px 12px;
+    font-size: 10px;
 }
