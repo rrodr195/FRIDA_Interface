@@ -244,6 +244,20 @@ class ServoAPITests(unittest.TestCase):
 
         self.assertEqual(response.json["claw"]["rest"], 0)
 
+    def test_home(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["message"], "FRIDA API is running!")
+
+    def test_api_status(self):
+        response = self.client.get("/api/status")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["backend"], "online")
+        self.assertEqual(response.json["mode"], "simulation")
+        self.assertEqual(response.json["hardware"], "disconnected")
+
 
 
 if __name__ == "__main__":

@@ -8,6 +8,24 @@ CORS(app)
 
 controller = None
 
+@app.route("/api/status")
+def get_status():
+
+    if controller is None:
+        return jsonify({
+            "backend": "online",
+            "mode": "simulation",
+            "hardware": "disconnected"
+    })
+
+    return jsonify({
+        "backend": "online",
+        "mode": "physical",
+        "hardware": "connected"
+    })
+
+
+
 @app.route("/")
 def home():
     return jsonify({"message": "FRIDA API is running!"})
