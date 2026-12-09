@@ -1,12 +1,21 @@
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from threading import Lock
 from controller import ServoController, SERVOS
+from movements import wave, point
+from simulated_controller import SimulatedServoController
 
-app = Flask(__name__) 
+app = Flask(__name__)
 CORS(app)
 
 controller = None
+
+simulation_controller = SimulatedServoController(SERVOS)
+
+# Prevent overlapping servo and preset movements
+control_lock = Lock()
+
 
 @app.route("/api/status")
 def get_status():
@@ -45,50 +54,149 @@ def get_servos():
     return jsonify(servo_info)
 
 
+
 @app.route("/api/servo/<servo_name>", methods=["POST"])
 def move_servo(servo_name):
     data = request.get_json(silent=True)
 
-    if data is None: 
-        return jsonify({"error": "Request must contain JSON data"}), 400 
+    if data is None:
+        return jsonify({"error": "Request must contain JSON data"}), 400
+
     angle = data.get("angle")
 
     servo_channels = {
-            "head": 0,
-            "left_arm": 1,
-            "right_arm": 2,
-            "claw": 3
-            }
+        "head": 0,
+        "left_arm": 1,
+        "right_arm": 2,
+        "claw": 3
+    }
 
-    if servo_name not in servo_channels: 
+    if servo_name not in servo_channels:
         return jsonify({"error": "Unknown servo"}), 404
-    
+
     channel = servo_channels[servo_name]
     config = SERVOS[channel]
 
-    if not isinstance(angle, (int, float)):
+    if isinstance(angle, bool) or not isinstance(angle, (int, float)):
         return jsonify({"error": "Angle must be a number"}), 400
 
     if angle < config.min_deg or angle > config.max_deg:
         return jsonify({"error": "Angle is outside the allowed range"}), 400
 
-    if controller is None:
+    if not control_lock.acquire(blocking=False):
         return jsonify({
-            "servo": servo_name, 
+            "error": "Another movement is already in progress"
+        }), 409
+
+    try:
+        if controller is None:
+            return jsonify({
+                "servo": servo_name,
+                "angle": angle,
+                "message": "Movement command received! (controller not connected yet)"
+            })
+
+        controller.move_smooth(channel, angle)
+
+        return jsonify({
+            "servo": servo_name,
             "angle": angle,
-            "message": "Movement command recieved! (controller not connected yet)"
+            "message": "Movement command received!"
         })
 
-    controller.move_smooth(channel, angle);
-    
-    return jsonify({
-        "servo": servo_name,
-        "angle": angle,
-        "message": "Movement commane recieved!"
-    })
+    except Exception:
+        app.logger.exception("Manual servo movement failed")
+        return jsonify({
+            "error": "Unable to move servo"
+        }), 500
+
+    finally:
+        control_lock.release()
+
+
+# Return All Servos to Rest
+@app.route("/api/rest", methods=["POST"])
+def return_to_rest():
+    if not control_lock.acquire(blocking=False):
+        return jsonify({
+            "error": "Another movement is already in progress"
+        }), 409
+
+    try:
+        if controller is None:
+            return jsonify({
+                "mode": "simulation",
+                "message": "Return to rest command received"
+            })
+
+        for channel, config in SERVOS.items():
+            controller.move_smooth(channel, config.rest_deg)
+
+        return jsonify({
+            "mode": "physical",
+            "message": "All servos returned to rest positions"
+        })
+
+    except Exception:
+        app.logger.exception("Return to rest failed")
+        return jsonify({
+            "error": "Unable to return servos to rest"
+        }), 500
+
+    finally:
+        control_lock.release()
+
+
+
+@app.route("/api/movement/<movement_name>", methods=["POST"])
+def run_movement(movement_name):
+    movements = {
+        "wave": wave,
+        "point": point
+    }
+
+    if movement_name not in movements:
+        return jsonify({"error": "Unknown movement preset"}), 404
+
+    if not control_lock.acquire(blocking=False):
+        return jsonify({
+            "error": "Another movement is already in progress"
+        }), 409
+
+    try:
+        # Use physical controller if connected, otherwise use simulation
+        if controller is None:
+            active_controller = simulation_controller
+            mode = "simulation"
+        else:
+            active_controller = controller
+            mode = "physical"
+
+        success = movements[movement_name](active_controller)
+
+        if not success:
+            return jsonify({
+                "error": "Movement was interrupted",
+                "movement": movement_name
+            }), 409
+
+        return jsonify({
+            "movement": movement_name,
+            "mode": mode,
+            "message": f"{movement_name.capitalize()} completed successfully"
+        })
+
+    except Exception:
+        app.logger.exception("Movement preset failed")
+        return jsonify({"error": "Movement failed"}), 500
+
+    finally:
+        control_lock.release()
+
+
 
 
 if __name__ == "__main__":
-    app.run(debug=True) 
+    app.run(host="0.0.0.0", port=5000, debug=False)
 
-  
+
