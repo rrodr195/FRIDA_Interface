@@ -62,6 +62,7 @@ python3 -m venv venv
 Otherwise, to activate it run:
 ```bash
 source venv/bin/activate
+```
 
 ### **Step 3: Install Dependencies***
 Install the requires Python packages:
