@@ -14,11 +14,10 @@ The application consists of two main components:
 The intended deployment places both the frontend and the backend on the Raspberry Pi, allowing other devices on the same network to access the interface through a web browser. The Raspberry Pi would act as the host computer, running both servers. Other devices such as a laptop or tablet, can access the interface through a web browser over the network.
 
 |**Component** |**Port** |**Purpose**|
-| - | - | - |
+|:---: | :---: | :---: |
 | Frontend | 8000 | Serves the web interface |
-| - | - | - |
 | Backend | 5000 | Handles the API requests and robot commands |
-| - | - | - |
+
 
 Both servers run on the Raspberry Pi. The user accesses the frontend through port 8000, while the frontend communicates with the backend through port 5000.
 
