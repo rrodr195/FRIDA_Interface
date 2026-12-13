@@ -7,9 +7,19 @@
 
 
 	<body>
-		<div class="connection-status">
-			<span id="statusIndicator" class="status-dot offline"></span>
-			<span id="statusText">Checking connection...</span>
+
+		<div class="connection-panel">
+			<div class="connection-status">
+				<span id="statusIndicator" class="status-dot offline"></span>
+				<span id="statusText">Checking connection...</span>
+			</div>
+
+			<div class="connection-controls">
+				<button id="connectButton">Connect to FRIDA</button>
+				<button id="disconnectButton" hidden>Disconnect</button>
+			</div>
+
+			<p id="connectionMessage" role="status"></p>
 		</div>
 
 

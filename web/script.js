@@ -1,42 +1,160 @@
 const API_BASE_URL = `http://${window.location.hostname}:5000`;
 
-
 // Connection Status
-function updateConnectionStatus() {
+const statusIndicator = document.getElementById("statusIndicator");
+const statusText = document.getElementById("statusText");
+const connectButton = document.getElementById("connectButton");
+const disconnectButton = document.getElementById("disconnectButton");
+const connectionMessage = document.getElementById("connectionMessage");
 
-	const statusIndicator = document.getElementById("statusIndicator");
-	const statusText = document.getElementById("statusText");
+let lastConnectionError = null;
+let connectionRequestInProgress = false;
 
-	fetch(`${API_BASE_URL}/api/status`)
-	.then(response => {
-		if (!response.ok) {
-			throw new Error("Backend unavailable");
-		}
+let messageTimeout;
+function showConnectionMessage(message, type = "") {
+    clearTimeout(messageTimeout);
 
-		return response.json();
-	})
-	.then(data => {
+    connectionMessage.textContent = message;
+    connectionMessage.className = type;
 
-		if (data.mode === "simulation") {
-
-			statusIndicator.className = "status-dot simulation";
-			statusText.textContent = "Simulation";
-		}
-		else if (data.mode === "physical" && data.hardware === "connected") {
-
-			statusIndicator.className = "status-dot connected";
-			statusText.textContent = "Connected";
-		}
-	})
-	.catch(error => {
-
-		statusIndicator.className = "status-dot offline";
-		statusText.textContent = "Offline";
-	});
+    if (type === "error" || type === "success") {
+        messageTimeout = setTimeout(() => {
+            connectionMessage.textContent = "";
+            connectionMessage.className = "";
+        }, 5000);
+    }
 }
 
-updateConnectionStatus();
+function updateConnectionStatus() {
+    fetch(`${API_BASE_URL}/api/status`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Backend unavailable");
+            }
 
+            return response.json();
+        })
+        .then(data => {
+            if (!connectionRequestInProgress) {
+                connectButton.disabled = false;
+                disconnectButton.disabled = false;
+            }
+
+            if (data.mode === "simulation") {
+                statusIndicator.className = "status-dot simulation";
+                statusText.textContent = "Simulation";
+
+                connectButton.hidden = false;
+                disconnectButton.hidden = true;
+
+                if (data.connection_error) {
+
+			if(data.connection_error !== lastConnectionError) {
+				lastConnectionError = data.connection_error;
+
+				showConnectionMessage(
+					`Connection failed: ${data.connection_error}`,
+					"error"
+				);
+			}
+		} else {
+			lastConnectionError = null;
+		}
+
+            } else if (
+                data.mode === "physical" &&
+                data.hardware === "connected"
+            ) {
+                statusIndicator.className = "status-dot connected";
+                statusText.textContent = "Connected";
+
+                connectButton.hidden = true;
+                disconnectButton.hidden = false;
+            }
+        })
+        .catch(error => {
+            statusIndicator.className = "status-dot offline";
+            statusText.textContent = "Offline";
+
+            if (!connectionRequestInProgress) {
+                connectButton.disabled = true;
+                disconnectButton.disabled = true;
+            }
+            disconnectButton.hidden = true;
+
+            showConnectionMessage("Unable to reach the backend.", "error");
+        });
+}
+
+async function connectToFRIDA() {
+    connectionRequestInProgress = true;
+    connectButton.disabled = true;
+    disconnectButton.disabled = true;
+
+    showConnectionMessage("Connecting to FRIDA...");
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/connect`, {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.details || data.error || "Connection failed");
+        }
+	lastConnectionError = null;
+        showConnectionMessage(data.message, "success");
+        updateConnectionStatus();
+
+    } catch (error) {
+        showConnectionMessage(`Connection failed: ${error.message}`, "error");
+        updateConnectionStatus();
+
+    } finally {
+        connectionRequestInProgress = false;
+        connectButton.disabled = false;
+        disconnectButton.disabled = false;
+    }
+}
+
+async function disconnectFromFRIDA() {
+    connectionRequestInProgress = true;
+    disconnectButton.disabled = true;
+    connectButton.disabled = true;
+
+    showConnectionMessage("Disconnecting from FRIDA...");
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/disconnect`, {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.details || data.error || "Disconnection failed");
+        }
+
+	lastConnectionError = null;
+        showConnectionMessage(data.message, "success");
+        updateConnectionStatus();
+
+    } catch (error) {
+        showConnectionMessage(`Disconnection failed: ${error.message}`, "error");
+        updateConnectionStatus();
+
+    } finally {
+        connectionRequestInProgress = false;
+        connectButton.disabled = false;
+        disconnectButton.disabled = false;
+    }
+}
+
+connectButton.addEventListener("click", connectToFRIDA);
+disconnectButton.addEventListener("click", disconnectFromFRIDA);
+
+updateConnectionStatus();
 setInterval(updateConnectionStatus, 5000);
 
 

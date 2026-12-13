@@ -9,23 +9,42 @@ from simulated_controller import SimulatedServoController
 app = Flask(__name__)
 CORS(app)
 
+# Active conroller: None means simulation mode.
 controller = None
-
 simulation_controller = SimulatedServoController(SERVOS)
+
+# Connection state
+connection_error = None
 
 # Prevent overlapping servo and preset movements
 control_lock = Lock()
 
 
+def get_mode():
+    if controller is not None:
+        return "physical"
+
+    return "simulation"
+
+
+
 @app.route("/api/status")
 def get_status():
+    if connection_error:
+        return jsonify({
+            "backend": "online",
+            "mode": "simulation",
+            "hardware": "disconnected",
+            "connection_error": connection_error
+
+        })
 
     if controller is None:
         return jsonify({
             "backend": "online",
             "mode": "simulation",
             "hardware": "disconnected"
-    })
+        })
 
     return jsonify({
         "backend": "online",
@@ -33,6 +52,93 @@ def get_status():
         "hardware": "connected"
     })
 
+
+@app.route("/api/connect", methods=["POST"])
+def connect():
+
+    global controller, connection_error
+
+    if not control_lock.acquire(blocking=False):
+        return jsonify({
+            "error": "Another operation is already in progress"
+        }), 409
+
+    try:
+        if controller is not None:
+            return jsonify({
+                "mode": "physical",
+                "hardware": "connected",
+                "message": "Already connected to FRIDA"
+            })
+
+
+        try:
+            new_controller = ServoController()
+            controller = new_controller
+            connection_error = None
+
+            return jsonify({
+                "mode": "physical",
+                "hardware": "connected",
+                "message": "Successfully connected to FRIDA"
+            })
+
+        except Exception as exc:
+            connection_error = str(exc)
+            app.logger.exception("FRIDA hardware connection failed")
+
+            return jsonify({
+                "mode": "simulation",
+                "hardware": "disconnected",
+                "error": "Unable to connect to FRIDA",
+                "details": connection_error
+            }), 503
+
+
+    finally:
+        control_lock.release()
+
+
+@app.route("/api/disconnect", methods=["POST"])
+def disconnect():
+    global controller, connection_error
+
+    if not control_lock.acquire(blocking=False):
+        return jsonify({
+            "error": "Another operation is already in progress"
+        }), 409
+
+    try:
+        if controller is None:
+            return jsonify({
+                "mode": "simulation",
+                "hardware": "disconnected",
+                "message": "Already in simulation mode"
+            })
+
+        old_controller = controller
+
+        try:
+            old_controller.close()
+            controller = None
+            connection_error = None
+
+            return jsonify({
+                            "mode": "simulation",
+                            "hardware": "disconnected",
+                            "message": "Disconnected from FRIDA"
+            })
+
+        except Exception:
+            controller = old_controller
+            app.logger.exception("FRIDA disconnection failed")
+
+            return jsonify({
+                "error": "Unable to safely disconnect from FRIDA"
+            }), 500
+
+    finally:
+        control_lock.release()
 
 
 @app.route("/")
@@ -50,7 +156,8 @@ def get_servos():
                 "min": config.min_deg,
                 "max": config.max_deg,
                 "rest": config.rest_deg
-                }
+        }
+
     return jsonify(servo_info)
 
 
@@ -89,14 +196,10 @@ def move_servo(servo_name):
         }), 409
 
     try:
-        if controller is None:
-            return jsonify({
-                "servo": servo_name,
-                "angle": angle,
-                "message": "Movement command received! (controller not connected yet)"
-            })
+        active_controller = (controller if controller is not None
+                             else simulation_controller)
 
-        controller.move_smooth(channel, angle)
+        active_controller.move_smooth(channel, angle)
 
         return jsonify({
             "servo": servo_name,
@@ -123,18 +226,15 @@ def return_to_rest():
         }), 409
 
     try:
-        if controller is None:
-            return jsonify({
-                "mode": "simulation",
-                "message": "Return to rest command received"
-            })
+        active_controller = (controller if controller is not None
+                             else simulation_controller)
 
         for channel, config in SERVOS.items():
-            controller.move_smooth(channel, config.rest_deg)
+            active_controller.move_smooth(channel, config.rest_deg)
 
         return jsonify({
-            "mode": "physical",
-            "message": "All servos returned to rest positions"
+            "mode": get_mode(),
+            "message": "Return to rest command received"
         })
 
     except Exception:
@@ -164,14 +264,9 @@ def run_movement(movement_name):
         }), 409
 
     try:
-        # Use physical controller if connected, otherwise use simulation
-        if controller is None:
-            active_controller = simulation_controller
-            mode = "simulation"
-        else:
-            active_controller = controller
-            mode = "physical"
-
+        active_controller = (controller if controller is not None
+                             else simulation_controller)
+        mode = get_mode()
         success = movements[movement_name](active_controller)
 
         if not success:

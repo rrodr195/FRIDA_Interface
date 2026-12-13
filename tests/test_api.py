@@ -262,6 +262,111 @@ class ServoAPITests(unittest.TestCase):
 
 
 
+    # Connect and Disconnect Tests
+
+    def test_successful_connection(self):
+        class FakeController:
+            pass
+
+        with patch.object(
+            app_module,
+            "ServoController",
+            return_value=FakeController()
+        ):
+            response = self.client.post("/api/connect")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["mode"], "physical")
+        self.assertEqual(response.json["hardware"], "connected")
+        self.assertEqual(
+            response.json["message"],
+            "Successfully connected to FRIDA"
+        )
+
+        status = self.client.get("/api/status")
+        self.assertEqual(status.json["mode"], "physical")
+        self.assertEqual(status.json["hardware"], "connected")
+
+        # Reset global state for other tests.
+        app_module.controller = None
+        app_module.connection_error = None
+
+
+    def test_connection_failure(self):
+        with patch.object(
+            app_module,
+            "ServoController",
+            side_effect=OSError("I2C bus unavailable")
+        ):
+            response = self.client.post("/api/connect")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json["mode"], "simulation")
+        self.assertEqual(response.json["hardware"], "disconnected")
+        self.assertEqual(
+            response.json["error"],
+            "Unable to connect to FRIDA"
+        )
+        self.assertIn("I2C bus unavailable", response.json["details"])
+
+        status = self.client.get("/api/status")
+        self.assertEqual(status.json["mode"], "simulation")
+        self.assertEqual(status.json["hardware"], "disconnected")
+        self.assertIn("connection_error", status.json)
+
+        app_module.controller = None
+        app_module.connection_error = None
+
+
+    def test_successful_disconnection(self):
+        class FakeController:
+            def __init__(self):
+                self.closed = False
+
+            def close(self):
+                self.closed = True
+
+        fake_controller = FakeController()
+        app_module.controller = fake_controller
+        app_module.connection_error = None
+
+        response = self.client.post("/api/disconnect")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["mode"], "simulation")
+        self.assertEqual(response.json["hardware"], "disconnected")
+        self.assertTrue(fake_controller.closed)
+        self.assertIsNone(app_module.controller)
+
+        status = self.client.get("/api/status")
+        self.assertEqual(status.json["mode"], "simulation")
+
+        app_module.connection_error = None
+
+
+    def test_disconnection_failure(self):
+        class FakeController:
+            def close(self):
+                raise RuntimeError("Close failed")
+
+        fake_controller = FakeController()
+        app_module.controller = fake_controller
+
+        response = self.client.post("/api/disconnect")
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.json["error"],
+            "Unable to safely disconnect from FRIDA"
+        )
+
+        # Controller should remain assigned if closing fails.
+        self.assertIs(app_module.controller, fake_controller)
+
+        app_module.controller = None
+        app_module.connection_error = None
+
+
     def test_wave_movement(self):
         response = self.client.post("/api/movement/wave")
 
